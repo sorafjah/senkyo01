@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未来を決めるのは誰？選挙シミュレーター</title>
+    <style>
+        :root {
+            --youth-color: #3b82f6;
+            --adult-color: #10b981;
+            --senior-color: #f59e0b;
+            --abstain-color: #9ca3af;
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #111827;
+        }
+
+        p.subtitle {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        /* 世代別コントロールエリア */
+        .groups-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        @media (min-width: 768px) {
+            .groups-container {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+
+        .group-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .group-card.winner {
+            transform: scale(1.05);
+            border-width: 4px;
+            box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        .group-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .group-title {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .group-population {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 15px;
+        }
+
+        .policy-box {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* スライダーのデザイン */
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .turnout-label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* 若者設定 */
+        .card-youth { border-color: var(--youth-color); }
+        .card-youth .group-title { color: var(--youth-color); }
+        
+        /* 社会人設定 */
+        .card-adult { border-color: var(--adult-color); }
+        .card-adult .group-title { color: var(--adult-color); }
+
+        /* 高齢者設定 */
+        .card-senior { border-color: var(--senior-color); }
+        .card-senior .group-title { color: var(--senior-color); }
+
+        /* グラフエリア（1本グラフ用） */
+        .chart-section {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .chart-title {
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .stacked-bar-container {
+            width: 100%;
+            height: 60px;
+            background-color: #f3f4f6;
+            border-radius: 30px;
+            overflow: hidden;
+            display: flex;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .bar-segment {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transition: width 0.5s ease-out;
+            white-space: nowrap;
+            overflow: hidden;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .segment-youth { background-color: var(--youth-color); }
+        .segment-adult { background-color: var(--adult-color); }
+        .segment-senior { background-color: var(--senior-color); }
+        .segment-abstain { background-color: var(--abstain-color); color: #fff; }
+
+        .legend {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6b7280;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        /* 結果発表エリア */
+        .result-section {
+            background-color: #f0f9ff;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0369a1;
+            margin-bottom: 10px;
+        }
+
+        .result-policy {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .message-box {
+            font-size: 15px;
+            line-height: 1.6;
+            text-align: left;
+            background: rgba(255,255,255,0.6);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .highlight {
+            font-weight: bold;
+            color: #dc2626;
+            background: #fef2f2;
+            padding: 0 4px;
+        }
+
+        /* Reset Button */
+        .reset-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #4b5563;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .reset-btn:hover {
+            background-color: #374151;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🗳️ 選挙シミュレーター</h1>
+        <p class="subtitle">人口は全員「100人」ずつ。投票率を変えると未来はどう変わる？</p>
+    </header>
+
+    <!-- コントロールエリア -->
+    <div class="groups-container">
+        
+        <!-- 若者 -->
+        <div class="group-card card-youth" id="card-youth">
+            <span class="group-icon">🎒</span>
+            <div class="group-title">若者世代</div>
+            <div class="group-population">人口: 100人</div>
+            <div class="policy-box">
+                政策：学校の設備充実<br>給食・学食を豪華に
+            </div>
+            <label>投票率: <span id="val-youth">30</span>%</label>
+            <input type="range" id="range-youth" min="0" max="100" value="30" oninput="updateSimulation()">
+            <div class="turnout-label">
+                <span>0%</span>
+                <span>100%</span>
+            </div>
+        </div>
+
+        <!-- 社会人 -->
+        <div class="group-card card-adult" id="card-adult">
+            <span class="group-icon">💼</span>
+            <div class="group-title">社会人世代</div>
+            <div class="group-population">人口: 100人</div>
+            <div class="policy-box">
+                政策：子育て支援<br>減税・手取りアップ
+            </div>
+            <label>投票率: <span id="val-adult">60</span>%</label>
+            <input type="range" id="range-adult" min="0" max="100" value="60" oninput="updateSimulation()">
+            <div class="turnout-label">
+                <span>0%</span>
+                <span>100%</span>
+            </div>
+        </div>
+
+        <!-- 高齢者 -->
+        <div class="group-card card-senior" id="card-senior">
+            <span class="group-icon">🍵</span>
+            <div class="group-title">高齢者世代</div>
+            <div class="group-population">人口: 100人</div>
+            <div class="policy-box">
+                政策：年金アップ<br>医療費の負担軽減
+            </div>
+            <label>投票率: <span id="val-senior">80</span>%</label>
+            <input type="range" id="range-senior" min="0" max="100" value="80" oninput="updateSimulation()">
+            <div class="turnout-label">
+                <span>0%</span>
+                <span>100%</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- グラフエリア -->
+    <div class="chart-section">
+        <div class="chart-title">📊 全体の投票結果（全人口300人）</div>
+        
+        <div class="stacked-bar-container">
+            <div id="seg-youth" class="bar-segment segment-youth" style="width: 10%;">若者</div>
+            <div id="seg-adult" class="bar-segment segment-adult" style="width: 20%;">社会人</div>
+            <div id="seg-senior" class="bar-segment segment-senior" style="width: 26%;">高齢者</div>
+            <div id="seg-abstain" class="bar-segment segment-abstain" style="width: 44%;">投票なし</div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="legend-color" style="background:var(--youth-color)"></div>若者票</div>
+            <div class="legend-item"><div class="legend-color" style="background:var(--adult-color)"></div>社会人票</div>
+            <div class="legend-item"><div class="legend-color" style="background:var(--senior-color)"></div>高齢者票</div>
+            <div class="legend-item"><div class="legend-color" style="background:var(--abstain-color)"></div>投票なし（棄権）</div>
+        </div>
+    </div>
+
+    <!-- 結果エリア -->
+    <div class="result-section">
+        <div class="result-title">選挙結果</div>
+        <div id="winner-text">高齢者世代の意見が採用されました！</div>
+        
+        <div class="result-policy" id="winning-policy" style="color: var(--senior-color);">
+            年金アップ・医療費の負担軽減
+        </div>
+
+        <div class="message-box" id="analysis-text">
+            若者の人口は他と同じ100人ですが、投票に行かなかった人が多いため、意見が通りませんでした。<br>
+            政治家は「投票してくれる人」のために働きます。
+        </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetSim()">リセット（初期状態に戻す）</button>
+
+</div>
+
+<script>
+    // 定数
+    const POPULATION_PER_GROUP = 100;
+    const TOTAL_POPULATION = 300;
+    
+    // データ定義
+    const groups = {
+        youth: {
+            name: "若者世代",
+            policy: "学校の設備充実・給食豪華化",
+            color: "var(--youth-color)",
+            defaultRate: 30
+        },
+        adult: {
+            name: "社会人世代",
+            policy: "子育て支援・減税",
+            color: "var(--adult-color)",
+            defaultRate: 60
+        },
+        senior: {
+            name: "高齢者世代",
+            policy: "年金アップ・医療費補助",
+            color: "var(--senior-color)",
+            defaultRate: 80
+        }
+    };
+
+    function updateSimulation() {
+        // スライダーの値を取得
+        const rateYouth = parseInt(document.getElementById('range-youth').value);
+        const rateAdult = parseInt(document.getElementById('range-adult').value);
+        const rateSenior = parseInt(document.getElementById('range-senior').value);
+
+        // ラベル更新
+        document.getElementById('val-youth').textContent = rateYouth;
+        document.getElementById('val-adult').textContent = rateAdult;
+        document.getElementById('val-senior').textContent = rateSenior;
+
+        // 票数計算（人口100人固定なので、投票率％＝票数）
+        const votesYouth = rateYouth;
+        const votesAdult = rateAdult;
+        const votesSenior = rateSenior;
+
+        // 棄権数計算
+        const abstainTotal = (POPULATION_PER_GROUP - votesYouth) + 
+                             (POPULATION_PER_GROUP - votesAdult) + 
+                             (POPULATION_PER_GROUP - votesSenior);
+
+        // 1本グラフの更新（全体に対する割合）
+        updateSegment('seg-youth', votesYouth, '若者');
+        updateSegment('seg-adult', votesAdult, '社会人');
+        updateSegment('seg-senior', votesSenior, '高齢者');
+        updateSegment('seg-abstain', abstainTotal, '投票なし');
+
+        // 勝者判定
+        let maxVotes = Math.max(votesYouth, votesAdult, votesSenior);
+        let winners = [];
+        if (votesYouth === maxVotes) winners.push('youth');
+        if (votesAdult === maxVotes) winners.push('adult');
+        if (votesSenior === maxVotes) winners.push('senior');
+
+        // 結果表示更新
+        displayResult(winners, {youth: votesYouth, adult: votesAdult, senior: votesSenior});
+        
+        // カードの強調表示
+        document.querySelectorAll('.group-card').forEach(c => c.classList.remove('winner'));
+        winners.forEach(w => document.getElementById(`card-${w}`).classList.add('winner'));
+    }
+
+    function updateSegment(id, value, label) {
+        const el = document.getElementById(id);
+        const pct = (value / TOTAL_POPULATION) * 100;
+        
+        el.style.width = pct + '%';
+        
+        // 幅が狭すぎる（5%以下）場合はテキストを非表示にする
+        if (pct > 5) {
+            el.textContent = `${label}: ${value}`;
+        } else {
+            el.textContent = '';
+        }
+    }
+
+    function displayResult(winners, votes) {
+        const titleEl = document.getElementById('winner-text');
+        const policyEl = document.getElementById('winning-policy');
+        const analysisEl = document.getElementById('analysis-text');
+
+        if (winners.length === 3) {
+            titleEl.textContent = "引き分けです！";
+            policyEl.textContent = "全世代のバランスをとった政策";
+            policyEl.style.color = "#333";
+            analysisEl.innerHTML = "全員の票数が同じでした。話し合いで決める必要があります。";
+            return;
+        }
+
+        const winnerKey = winners[0]; 
+        
+        // 勝利宣言
+        if (winners.length > 1) {
+             titleEl.textContent = "接戦です！（決選投票が必要）";
+             policyEl.textContent = "意見が割れています";
+             policyEl.style.color = "#333";
+        } else {
+            titleEl.textContent = `${groups[winnerKey].name}の勝利！`;
+            policyEl.textContent = groups[winnerKey].policy;
+            policyEl.style.color = groups[winnerKey].color;
+        }
+
+        // 分析メッセージ
+        let analysisHTML = "";
+
+        if (winnerKey === 'youth') {
+            analysisHTML = `🎉 <span class="highlight">大成功！</span> 若者が団結して投票に行ったため、自分たちの未来のための政策が選ばれました。「自分たちの1票」が社会を動かしました！`;
+        } else {
+            // 若者が負けた場合
+            const gap = votes[winnerKey] - votes.youth;
+            const youthAbstain = 100 - votes.youth;
+
+            analysisHTML = `若者は負けてしまいました。<br>`;
+            
+            if (votes.youth < votes[winnerKey]) {
+                analysisHTML += `勝った${groups[winnerKey].name}との差は、あと <b>${gap}票</b> でした。<br>`;
+                
+                if (youthAbstain > gap) {
+                    analysisHTML += `投票に行かなかった若者は <b>${youthAbstain}人</b> いました。<br>
+                    <span class="highlight">もし、あと少しの若者が投票に行っていれば、結果は変わっていました。</span><br>
+                    グレーの部分を見てください。まだ眠っている票がたくさんありますね。`;
+                } else {
+                    analysisHTML += `相手の世代もたくさん投票に来たようです。でも、意思表示を続けることが大切です。`;
+                }
+            }
+        }
+        analysisEl.innerHTML = analysisHTML;
+    }
+
+    function resetSim() {
+        document.getElementById('range-youth').value = groups.youth.defaultRate;
+        document.getElementById('range-adult').value = groups.adult.defaultRate;
+        document.getElementById('range-senior').value = groups.senior.defaultRate;
+        updateSimulation();
+    }
+
+    // 初期化
+    updateSimulation();
+
+</script>
+
+</body>
+</html>
